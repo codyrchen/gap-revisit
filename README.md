@@ -37,12 +37,13 @@ are checked against each other and give identical plans
 
 | Step | Rust, 1.5 cm | C++, 1.5 cm |
 |---|---|---|
-| Build configuration space and reachability | 16.1 ms | 13.1 ms |
-| Plan the revisit pass for a whole home | 22.9 ms | 16.1 ms |
+| Build configuration space and reachability | 7.2 ms | 13.5 ms |
+| Plan the revisit pass for a whole home | 13.1 ms | 16.2 ms |
 
 Medians over 8 homes on one core of an Apple-silicon MacBook (a ninth home's
-dock had no room to turn at 1.5 cm). The Rust port is currently 1.2-1.4×
-slower than C++. `python bench_latency.py --homes 9` reproduces the table;
+dock had no room to turn at 1.5 cm). The Rust port has had more tuning than
+the C++ one (see below), so the gap says more about effort spent than about
+the languages. `python bench_latency.py --homes 9` reproduces the table;
 full results in [`results/latency.md`](results/latency.md).
 
 It also produces a missed-area report: every patch left behind, with a
@@ -160,8 +161,8 @@ diffed.
 
 | Step | Python, 3 cm | C++, 3 cm | Rust, 3 cm |
 |---|---|---|---|
-| Build configuration space and reachability | 5.4 ms | 3.5 ms | 4.3 ms |
-| Plan the revisit pass for a whole home | 216 ms | 3.6 ms | 4.9 ms |
+| Build configuration space and reachability | 5.6 ms | 3.4 ms | 1.9 ms |
+| Plan the revisit pass for a whole home | 221 ms | 3.7 ms | 3.2 ms |
 
 Medians over 9 homes on one Apple-silicon MacBook core (C++ with Apple clang
 -O2, Rust with `--release`); full table in `results/latency.md`.
@@ -179,6 +180,14 @@ single output, and the Rust port uses the same three:
 
 In an earlier measurement on an x86 desktop core, at 1.5 cm, that took the
 configuration space from 455 ms to 19 ms and planning from 293 ms to 39 ms.
+
+The Rust port then went further. Its first version was 1.2-1.4× slower than
+C++ on the MacBook, mostly from per-cell bounds checks and index arithmetic.
+Working on whole rows of a grid at a time lets the compiler drop those checks
+and vectorise. The shortest-path search, run once per gap, also reuses its
+buffers and pads the grid with a blocked border so neighbours need no edge
+checks. Both changes left every plan unchanged (the parity tests pass), and
+the C++ port could take the same two.
 The 1.5 cm rows measure speed only: they use the same
 homes upsampled 2×, with the robot at 19 × 16 cells and a 7-cell head.
 
