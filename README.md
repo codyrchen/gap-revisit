@@ -327,14 +327,6 @@ tests/            invariants, C++/Python and Rust/Python parity, Rust/C++ parity
 results/v1/       results of the first, idealised version
 ```
 
-## How this was built
-
-This project was built with AI assistance (Claude). I chose the problem from
-the published reviews, set the modelling assumptions and what the robot is
-allowed to know, decided what to measure, and reviewed the results. The
-parity tests, the calibration check in `analyze.py`, and the latency figures,
-which I re-ran on my own machine, are how the outputs were verified.
-
 ## Licence
 
 MIT; see [LICENSE](LICENSE).
