@@ -35,8 +35,6 @@
 //! }
 //! ```
 
-use std::collections::VecDeque;
-
 /// Grid and robot parameters. Defaults match Matic's published size on a 3 cm grid.
 #[derive(Clone, Debug)]
 pub struct Params {
@@ -236,21 +234,92 @@ fn stroke_box(params: &Params, h: i32, y: i32, x: i32, n: i32) -> Box {
 
 /// Summed-area table: `s[y * (width + 1) + x]` is the sum of `src` over rows < y, cols < x.
 fn integral(src: &[u8], height: i32, width: i32) -> Vec<i32> {
-    let ws = width + 1;
-    let mut s = vec![0i32; ((height + 1) * ws) as usize];
-    for y in 0..height {
+    let (h, w) = (height as usize, width as usize);
+    let ws = w + 1;
+    let mut s = vec![0i32; (h + 1) * ws];
+    for (y, row) in src.chunks_exact(w).take(h).enumerate() {
+        let (done, rest) = s.split_at_mut((y + 1) * ws);
+        let prev = &done[y * ws + 1..];
+        let cur = &mut rest[1..ws];
         let mut run = 0i32;
-        for x in 0..width {
-            run += i32::from(src[(y * width + x) as usize]);
-            let up = s[(y * ws + (x + 1)) as usize];
-            s[((y + 1) * ws + (x + 1)) as usize] = up + run;
+        for ((c, &p), &v) in cur.iter_mut().zip(prev).zip(row) {
+            run += i32::from(v);
+            *c = p + run;
         }
     }
     s
 }
 
-/// Same result as testing every offset when the offsets form a filled rectangle.
-fn any_rect(src: &[u8], height: i32, width: i32, offs: &[(i32, i32)], fill: bool) -> Vec<u8> {
+/// Count of set cells of the summed-area table `s` in the box
+/// `[y + a, y + b] x [x + c, x + d]` around every cell, clipped to the grid.
+/// With `fill`, a box that sticks out of the grid counts as `i32::MAX`.
+fn box_counts(
+    s: &[i32],
+    height: i32,
+    width: i32,
+    (a, b, c, d): (i32, i32, i32, i32),
+    fill: bool,
+    out: &mut [i32],
+) {
+    let ws = (width + 1) as usize;
+    let mut diff = vec![0i32; ws];
+    // Cells whose box stays inside the grid in x: x + c >= 0 and x + d < width.
+    let lo = (-c).max(0);
+    let hi = (width - 1 - d).min(width - 1);
+    for (y, out_row) in out.chunks_exact_mut(width as usize).enumerate() {
+        let y = y as i32;
+        let (ya, yb) = (y + a, y + b);
+        if fill && (ya < 0 || yb >= height) {
+            out_row.fill(i32::MAX);
+            continue;
+        }
+        let (y0, y1) = (ya.max(0), yb.min(height - 1));
+        if y0 > y1 {
+            out_row.fill(0);
+            continue;
+        }
+        let top = &s[y0 as usize * ws..][..ws];
+        let bot = &s[(y1 + 1) as usize * ws..][..ws];
+        for ((v, &t), &u) in diff.iter_mut().zip(top).zip(bot) {
+            *v = u - t;
+        }
+        let clipped = |x: i32| -> i32 {
+            if fill {
+                return i32::MAX;
+            }
+            let (x0, x1) = ((x + c).max(0), (x + d).min(width - 1));
+            if x0 > x1 {
+                0
+            } else {
+                diff[(x1 + 1) as usize] - diff[x0 as usize]
+            }
+        };
+        if lo > hi {
+            for (x, v) in out_row.iter_mut().enumerate() {
+                *v = clipped(x as i32);
+            }
+            continue;
+        }
+        for x in 0..lo {
+            out_row[x as usize] = clipped(x);
+        }
+        for x in hi + 1..width {
+            out_row[x as usize] = clipped(x);
+        }
+        let n = (hi - lo + 1) as usize;
+        let right = &diff[(lo + d + 1) as usize..][..n];
+        let left = &diff[(lo + c) as usize..][..n];
+        for ((v, &r), &l) in out_row[lo as usize..=hi as usize]
+            .iter_mut()
+            .zip(right)
+            .zip(left)
+        {
+            *v = r - l;
+        }
+    }
+}
+
+fn bounds(offs: &[(i32, i32)]) -> (i32, i32, i32, i32) {
     let (mut a, mut b) = (offs[0].0, offs[0].0);
     let (mut c, mut d) = (offs[0].1, offs[0].1);
     for &(dy, dx) in offs {
@@ -259,36 +328,15 @@ fn any_rect(src: &[u8], height: i32, width: i32, offs: &[(i32, i32)], fill: bool
         c = c.min(dx);
         d = d.max(dx);
     }
+    (a, b, c, d)
+}
+
+/// Same result as testing every offset when the offsets form a filled rectangle.
+fn any_rect(src: &[u8], height: i32, width: i32, offs: &[(i32, i32)], fill: bool) -> Vec<u8> {
     let s = integral(src, height, width);
-    let ws = width + 1;
-    let mut out = vec![0u8; src.len()];
-    for y in 0..height {
-        let ya = y + a;
-        let yb = y + b;
-        let y0 = ya.max(0);
-        let y1 = yb.min(height - 1);
-        for x in 0..width {
-            let xa = x + c;
-            let xb = x + d;
-            let at = (y * width + x) as usize;
-            if fill && (ya < 0 || yb >= height || xa < 0 || xb >= width) {
-                out[at] = 1;
-                continue;
-            }
-            let x0 = xa.max(0);
-            let x1 = xb.min(width - 1);
-            if y0 > y1 || x0 > x1 {
-                out[at] = 0;
-                continue;
-            }
-            let n = s[((y1 + 1) * ws + x1 + 1) as usize]
-                - s[(y0 * ws + x1 + 1) as usize]
-                - s[((y1 + 1) * ws + x0) as usize]
-                + s[(y0 * ws + x0) as usize];
-            out[at] = u8::from(n > 0);
-        }
-    }
-    out
+    let mut counts = vec![0i32; src.len()];
+    box_counts(&s, height, width, bounds(offs), fill, &mut counts);
+    counts.iter().map(|&n| u8::from(n > 0)).collect()
 }
 
 fn parabola(k: i32, q: i32, f: &[f64], v: &[i32]) -> f64 {
@@ -362,21 +410,6 @@ fn sq_dist_to_obstacle(occ: &[u8], height: i32, width: i32) -> Vec<i32> {
     out
 }
 
-fn try_push(
-    h: i32,
-    c: i32,
-    n_cells: i32,
-    valid: &[Vec<u8>; 4],
-    reach: &mut [Vec<u8>; 4],
-    stack: &mut Vec<i32>,
-) {
-    let ui = c as usize;
-    if valid[h as usize][ui] != 0 && reach[h as usize][ui] == 0 {
-        reach[h as usize][ui] = 1;
-        stack.push(h * n_cells + c);
-    }
-}
-
 impl Space {
     /// Configuration space for one occupancy map.
     ///
@@ -425,32 +458,48 @@ impl Space {
         // Flood fill over (heading, cell). The robot translates inside one
         // heading and changes heading only where the turning disc is clear.
         let n_cells = height * width;
-        let mut stack = Vec::new();
+        let nu = n;
+        let mut valid_all = Vec::with_capacity(4 * nu);
+        for v in &valid {
+            valid_all.extend_from_slice(v);
+        }
+        let mut reach_all = vec![0u8; 4 * nu];
+        let mut stack: Vec<i32> = Vec::new();
+        let push = |s: i32, reach_all: &mut [u8], stack: &mut Vec<i32>| {
+            let i = s as usize;
+            if valid_all[i] != 0 && reach_all[i] == 0 {
+                reach_all[i] = 1;
+                stack.push(s);
+            }
+        };
         for h in 0..4 {
-            try_push(h, dock, n_cells, &valid, &mut reach, &mut stack);
+            push(h * n_cells + dock, &mut reach_all, &mut stack);
         }
         while let Some(s) = stack.pop() {
             let h = s / n_cells;
-            let c = s % n_cells;
+            let c = s - h * n_cells;
             let y = c / width;
-            let x = c % width;
+            let x = c - y * width;
             if y > 0 {
-                try_push(h, c - width, n_cells, &valid, &mut reach, &mut stack);
+                push(s - width, &mut reach_all, &mut stack);
             }
             if y < height - 1 {
-                try_push(h, c + width, n_cells, &valid, &mut reach, &mut stack);
+                push(s + width, &mut reach_all, &mut stack);
             }
             if x > 0 {
-                try_push(h, c - 1, n_cells, &valid, &mut reach, &mut stack);
+                push(s - 1, &mut reach_all, &mut stack);
             }
             if x < width - 1 {
-                try_push(h, c + 1, n_cells, &valid, &mut reach, &mut stack);
+                push(s + 1, &mut reach_all, &mut stack);
             }
             if turnable[c as usize] != 0 {
                 for k in 0..4 {
-                    try_push(k, c, n_cells, &valid, &mut reach, &mut stack);
+                    push(k * n_cells + c, &mut reach_all, &mut stack);
                 }
             }
+        }
+        for (r, chunk) in reach.iter_mut().zip(reach_all.chunks_exact(nu)) {
+            r.copy_from_slice(chunk);
         }
         for h in 0..4 {
             for (cell, nav_cell) in nav.iter_mut().enumerate() {
@@ -485,12 +534,15 @@ fn geo_dist(mask: &[u8], height: i32, width: i32, sy: i32, sx: i32, dy: i32, dx:
         return 0;
     }
     let mut dist = vec![-1i32; mask.len()];
-    let mut q = VecDeque::new();
+    let mut q: Vec<i32> = Vec::with_capacity(1024);
+    let mut head = 0;
     let src = (sy * width + sx) as usize;
     let dst = dy * width + dx;
     dist[src] = 0;
-    q.push_back(src as i32);
-    while let Some(c) = q.pop_front() {
+    q.push(src as i32);
+    while head < q.len() {
+        let c = q[head];
+        head += 1;
         let y = c / width;
         let x = c % width;
         let step = dist[c as usize] + 1;
@@ -509,7 +561,7 @@ fn geo_dist(mask: &[u8], height: i32, width: i32, sy: i32, sx: i32, dy: i32, dx:
             }
             if mask[n as usize] != 0 && dist[n as usize] < 0 {
                 dist[n as usize] = step;
-                q.push_back(n);
+                q.push(n);
             }
         }
     }
@@ -650,46 +702,29 @@ fn plan_gap(space: &Space, weights: &[f32], bbox: Box, params: &Params) -> (Vec<
             x1: -1,
         };
         let summed = integral(&present, h_, w_);
-        let ws = w_ + 1;
         for h in 0..4 {
             // Gap cells under the head at each pose, as a box sum over the window.
-            let ho = head_offsets(params, h);
-            let (mut a_, mut b_) = (ho[0].0, ho[0].0);
-            let (mut c_, mut d_) = (ho[0].1, ho[0].1);
-            for &(dy, dx) in &ho {
-                a_ = a_.min(dy);
-                b_ = b_.max(dy);
-                c_ = c_.min(dx);
-                d_ = d_.max(dx);
-            }
-            for y in 0..h_ {
-                let ya = (y + a_).max(0);
-                let yb = (y + b_).min(h_ - 1);
-                for x in 0..w_ {
-                    let xa = (x + c_).max(0);
-                    let xb = (x + d_).min(w_ - 1);
-                    let at = (y * w_ + x) as usize;
-                    g[at] = if ya > yb || xa > xb {
-                        0
-                    } else {
-                        summed[((yb + 1) * ws + xb + 1) as usize]
-                            - summed[(ya * ws + xb + 1) as usize]
-                            - summed[((yb + 1) * ws + xa) as usize]
-                            + summed[(ya * ws + xa) as usize]
-                    };
-                }
-            }
+            box_counts(
+                &summed,
+                h_,
+                w_,
+                bounds(&head_offsets(params, h)),
+                false,
+                &mut g,
+            );
             let mut gmax = 0i32;
             let mut arg = 0i32;
-            for y in 0..h_ {
-                for x in 0..w_ {
-                    let at = (y * w_ + x) as usize;
-                    if space.reach[h as usize][((y + y0) * width + (x + x0)) as usize] == 0 {
-                        g[at] = 0;
+            let reach = &space.reach[h as usize];
+            for (y, g_row) in g.chunks_exact_mut(w_ as usize).enumerate() {
+                let r0 = (y as i32 + y0) * width + x0;
+                let reach_row = &reach[r0 as usize..][..w_ as usize];
+                for (x, (v, &r)) in g_row.iter_mut().zip(reach_row).enumerate() {
+                    if r == 0 {
+                        *v = 0;
                     }
-                    if g[at] > gmax {
-                        gmax = g[at];
-                        arg = y * w_ + x;
+                    if *v > gmax {
+                        gmax = *v;
+                        arg = y as i32 * w_ + x as i32;
                     }
                 }
             }
