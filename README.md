@@ -37,11 +37,13 @@ are checked against each other and give identical plans
 
 | Step | Rust, 1.5 cm | C++, 1.5 cm |
 |---|---|---|
-| Build configuration space and reachability | 24.8 ms | 19.9 ms |
-| Plan the revisit pass for a whole home | 42.5 ms | 44.2 ms |
+| Build configuration space and reachability | 16.1 ms | 13.1 ms |
+| Plan the revisit pass for a whole home | 22.9 ms | 16.1 ms |
 
-Medians over 9 homes on one desktop core; `python bench_latency.py` measures
-both.
+Medians over 8 homes on one core of an Apple-silicon MacBook (a ninth home's
+dock had no room to turn at 1.5 cm). The Rust port is currently 1.2-1.4×
+slower than C++. `python bench_latency.py --homes 9` reproduces the table;
+full results in [`results/latency.md`](results/latency.md).
 
 It also produces a missed-area report: every patch left behind, with a
 reason and, where there is one, something the owner can do about it.
@@ -156,13 +158,13 @@ which is how the parity tests compare them. `sim/revisit.py` stays as the
 readable reference; the ports mirror it closely enough that the three can be
 diffed.
 
-| Step | Python, 3 cm | C++, 3 cm | C++, 1.5 cm |
+| Step | Python, 3 cm | C++, 3 cm | Rust, 3 cm |
 |---|---|---|---|
-| Build configuration space and reachability | 7 ms | 4.5 ms | 19 ms |
-| Plan the revisit pass for a whole home | 305 ms | 9 ms | 39 ms |
+| Build configuration space and reachability | 5.4 ms | 3.5 ms | 4.3 ms |
+| Plan the revisit pass for a whole home | 216 ms | 3.6 ms | 4.9 ms |
 
-Medians over 20 homes on one x86 core, g++ -O2; full table in
-`results/latency.md`.
+Medians over 9 homes on one Apple-silicon MacBook core (C++ with Apple clang
+-O2, Rust with `--release`); full table in `results/latency.md`.
 
 The first C++ port was a direct translation and was slower than NumPy at
 building the configuration space (29 ms against 7 ms): NumPy's whole-array
@@ -175,8 +177,9 @@ single output, and the Rust port uses the same three:
   every cell of the swept disc.
 - Scoring a candidate stroke uses a box sum over the gap window.
 
-At 1.5 cm that took the configuration space from 455 ms to 19 ms and planning
-from 293 ms to 39 ms. The 1.5 cm rows measure speed only: they use the same
+In an earlier measurement on an x86 desktop core, at 1.5 cm, that took the
+configuration space from 455 ms to 19 ms and planning from 293 ms to 39 ms.
+The 1.5 cm rows measure speed only: they use the same
 homes upsampled 2×, with the robot at 19 × 16 cells and a 7-cell head.
 
 ## The missed-area report
@@ -270,7 +273,7 @@ matters once the clutter re-check is on.
 - Grid world, four headings. The model has no arcs, wheel slip, carpet, or
   mopping. Transit cost is a shortest-path length. The grid is 3 cm; Matic's
   stated map precision is about 1.5 cm, which would be four times the cells.
-- Latency was measured on a desktop core, not on the robot's processor.
+- Latency was measured on a laptop core, not on the robot's processor.
 - The 1.5 cm timings are for speed only. The benchmark and all coverage
   numbers were run at 3 cm.
 - The report's hints are geometric. "Move the furniture 11 cm" assumes the
