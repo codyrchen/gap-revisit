@@ -1,0 +1,10 @@
+[package]
+name = "gap_revisit"
+version = "0.1.0"
+edition = "2021"
+description = "Coverage-gap revisit planner. Rust port of the Python reference in sim/revisit.py."
+publish = false
+
+[[bin]]
+name = "gap_revisit"
+path = "src/main.rs"
