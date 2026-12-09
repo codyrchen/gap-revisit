@@ -527,45 +527,85 @@ impl Space {
     }
 }
 
-/// 4-connected shortest path length through `mask`. The destination itself
-/// does not have to be in the mask. Returns -1 when it cannot be reached.
-fn geo_dist(mask: &[u8], height: i32, width: i32, sy: i32, sx: i32, dy: i32, dx: i32) -> i32 {
-    if sy == dy && sx == dx {
-        return 0;
-    }
-    let mut dist = vec![-1i32; mask.len()];
-    let mut q: Vec<i32> = Vec::with_capacity(1024);
-    let mut head = 0;
-    let src = (sy * width + sx) as usize;
-    let dst = dy * width + dx;
-    dist[src] = 0;
-    q.push(src as i32);
-    while head < q.len() {
-        let c = q[head];
-        head += 1;
-        let y = c / width;
-        let x = c % width;
-        let step = dist[c as usize] + 1;
-        let nbs = [
-            if y > 0 { c - width } else { -1 },
-            if y < height - 1 { c + width } else { -1 },
-            if x > 0 { c - 1 } else { -1 },
-            if x < width - 1 { c + 1 } else { -1 },
-        ];
-        for n in nbs {
-            if n < 0 {
-                continue;
-            }
-            if n == dst {
-                return step;
-            }
-            if mask[n as usize] != 0 && dist[n as usize] < 0 {
-                dist[n as usize] = step;
-                q.push(n);
-            }
+/// Shortest-path search on one grid, reused across calls.
+///
+/// The mask is copied once with a one-cell blocked border, so neighbours
+/// need no edge checks, and a visit stamp replaces clearing a distance array
+/// before every search.
+struct Bfs {
+    mask: Vec<u8>,
+    width: i32,
+    pw: i32,
+    seen: Vec<u32>,
+    stamp: u32,
+    queue: Vec<i32>,
+}
+
+impl Bfs {
+    fn new(mask: &[u8], height: i32, width: i32) -> Self {
+        let (ph, pw) = (height + 2, width + 2);
+        let mut padded = vec![0u8; (ph * pw) as usize];
+        for (row, src) in padded
+            .chunks_exact_mut(pw as usize)
+            .skip(1)
+            .zip(mask.chunks_exact(width as usize))
+        {
+            row[1..=width as usize].copy_from_slice(src);
+        }
+        Self {
+            mask: padded,
+            width,
+            pw,
+            seen: vec![0; (ph * pw) as usize],
+            stamp: 0,
+            queue: Vec::with_capacity((ph * pw) as usize),
         }
     }
-    -1
+
+    /// 4-connected shortest path length through the mask. The destination
+    /// itself does not have to be in the mask. Returns -1 when it cannot be
+    /// reached.
+    fn geo_dist(&mut self, sy: i32, sx: i32, dy: i32, dx: i32) -> i32 {
+        if sy == dy && sx == dx {
+            return 0;
+        }
+        self.stamp = self.stamp.wrapping_add(1);
+        if self.stamp == 0 {
+            self.seen.fill(0);
+            self.stamp = 1;
+        }
+        debug_assert!(sy >= 0 && sx >= 0 && sx < self.width);
+        let stamp = self.stamp;
+        let pw = self.pw;
+        let (mask, seen, q) = (&self.mask, &mut self.seen, &mut self.queue);
+        q.clear();
+        let src = (sy + 1) * pw + sx + 1;
+        let dst = (dy + 1) * pw + dx + 1;
+        seen[src as usize] = stamp;
+        q.push(src);
+        // Breadth-first, one distance layer at a time.
+        let mut head = 0;
+        let mut step = 0;
+        while head < q.len() {
+            step += 1;
+            let layer_end = q.len();
+            while head < layer_end {
+                let c = q[head];
+                head += 1;
+                for n in [c - pw, c + pw, c - 1, c + 1] {
+                    if n == dst {
+                        return step;
+                    }
+                    let ni = n as usize;
+                    if mask[ni] != 0 && seen[ni] != stamp {
+                        seen[ni] = stamp;
+                        q.push(n);
+                    }
+                }
+            }
+        }
+        -1
+    }
 }
 
 fn stroke_time(n: i32, careful: bool, params: &Params) -> f64 {
@@ -579,28 +619,31 @@ fn overhead(params: &Params) -> f64 {
 
 /// Floor within `edge_cells` (Manhattan) of an obstacle.
 fn edge_zone(occ: &[u8], height: i32, width: i32, params: &Params) -> Vec<u8> {
-    let mut cur = occ.to_vec();
+    let (h, w) = (height as usize, width as usize);
+    let mut cur: Vec<u8> = occ.iter().map(|&v| u8::from(v != 0)).collect();
+    let mut nxt = vec![0u8; cur.len()];
     for _ in 0..params.edge_cells {
-        let mut nxt = cur.clone();
-        for y in 0..height {
-            for x in 0..width {
-                let c = (y * width + x) as usize;
-                if cur[c] != 0 {
-                    continue;
-                }
-                let hit = (y > 0 && cur[c - width as usize] != 0)
-                    || (y + 1 < height && cur[c + width as usize] != 0)
-                    || (x > 0 && cur[c - 1] != 0)
-                    || (x + 1 < width && cur[c + 1] != 0);
-                if hit {
-                    nxt[c] = 1;
-                }
+        for y in 0..h {
+            let row = &cur[y * w..][..w];
+            let up = if y > 0 { &cur[(y - 1) * w..][..w] } else { row };
+            let down = if y + 1 < h {
+                &cur[(y + 1) * w..][..w]
+            } else {
+                row
+            };
+            let out = &mut nxt[y * w..][..w];
+            for (((o, &r), &u), &d) in out.iter_mut().zip(row).zip(up).zip(down) {
+                *o = r | u | d;
+            }
+            for x in 1..w {
+                out[x] |= row[x - 1];
+                out[x - 1] |= row[x];
             }
         }
-        cur = nxt;
+        std::mem::swap(&mut cur, &mut nxt);
     }
-    for i in 0..cur.len() {
-        cur[i] = u8::from(cur[i] != 0 && occ[i] == 0);
+    for (c, &o) in cur.iter_mut().zip(occ) {
+        *c &= u8::from(o == 0);
     }
     cur
 }
@@ -846,6 +889,7 @@ pub fn plan_revisit(
     let mut t = elapsed_s;
     let mut w = vec![0.0f32; n];
     let mut out = Vec::new();
+    let mut bfs = Bfs::new(&sp.nav, height, width);
     while !ids.is_empty() {
         let mut best = 0usize;
         let mut best_d = f64::INFINITY;
@@ -894,7 +938,7 @@ pub fn plan_revisit(
             rec.strokes = strokes;
             if !rec.strokes.is_empty() {
                 let first = rec.strokes[0];
-                let d = geo_dist(&sp.nav, height, width, pos_y, pos_x, first.y, first.x);
+                let d = bfs.geo_dist(pos_y, pos_x, first.y, first.x);
                 if d >= 0 {
                     let mut sum = 0.0;
                     for s in &rec.strokes {
