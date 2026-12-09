@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# C++ build outputs
+cpp/gap_revisit_cli
+cpp/build/
+
+# Rust
+rust/target/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
