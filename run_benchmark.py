@@ -37,6 +37,7 @@ SENS = {"default": {},
         "pose_err_0": dict(p_pose_err=0.0), "pose_err_0.4": dict(p_pose_err=0.4),
         "sense_1.5m": dict(sense_range_m=1.5), "sense_6m": dict(sense_range_m=6.0),
         "turn_45dps": dict(turn_dps=45.0), "turn_180dps": dict(turn_dps=180.0),
+        "fov_180deg": dict(fov_deg=180.0), "fov_90deg": dict(fov_deg=90.0),
         "no_clutter": {}}
 
 

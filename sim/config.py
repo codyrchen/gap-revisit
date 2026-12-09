@@ -79,6 +79,11 @@ class Params:
     # The robot learns that clutter is gone only when the spot is within this
     # range with a clear line of sight.
     sense_range_m: float = 3.0
+    # Horizontal field of view of the cameras that update the map, centred on
+    # the direction of travel. 360 means the robot sees all round (the
+    # default, and the setting behind every headline number); smaller values
+    # model forward-facing cameras only and are run in the sensitivity study.
+    fov_deg: float = 360.0
     # Before docking, drive to where each piece of clutter was and look again.
     # The robot can tell clutter from furniture because clutter is on today's
     # map but not on the stored home map.

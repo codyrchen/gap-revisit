@@ -173,10 +173,11 @@ def fig_sens(s):
               "noise_x2": "Miss rates ×2", "turn_45dps": "Turn rate 45°/s", "turn_180dps": "Turn rate 180°/s",
               "pose_err_0": "No position error", "pose_err_0.4": "Position error ×2",
               "sense_1.5m": "Sees clutter change within 1.5 m", "sense_6m": "Sees clutter change within 6 m",
+              "fov_180deg": "Cameras see 180° ahead", "fov_90deg": "Cameras see 90° ahead",
               "no_clutter": "No clutter moved mid-run"}
     labels = {"default": "Default", **{k: v for k, v in labels.items() if k != "noise_x1"}}
     keys = [k for k in labels if k in s][::-1]
-    fig, ax = plt.subplots(figsize=(8.6, 4.6))
+    fig, ax = plt.subplots(figsize=(8.6, 5.2))
     for i, k in enumerate(keys):
         bc, rc, be, re_, ex = s[k]
         ax.plot([be, re_], [i, i], color=BLUE, lw=2, alpha=0.35, zorder=2)

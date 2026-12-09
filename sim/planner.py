@@ -75,15 +75,25 @@ class Run:
                 occ[t[0]:t[1], t[2]:t[3]] = self.w.static[t[0]:t[1], t[2]:t[3]]
             self._set_belief(occ)
 
-    def _sees(self, t, pos=None):
+    def _sees(self, t, pos=None, h=None):
         cy, cx = (t[0] + t[1]) // 2, (t[2] + t[3]) // 2
         y, x = pos or self.pos
         n = max(abs(cy - y), abs(cx - x))
         if n * CELL_M > self.p.sense_range_m:
             return False
+        if n > 0 and self.p.fov_deg < 360:
+            fy, fx = FWD[self.h if h is None else h]
+            cos = (fy * (cy - y) + fx * (cx - x)) / np.hypot(cy - y, cx - x)
+            if cos < np.cos(np.radians(self.p.fov_deg / 2)):
+                return False                                  # outside the cameras' view
         ys = np.rint(np.linspace(y, cy, n + 1)).astype(int)
         xs = np.rint(np.linspace(x, cx, n + 1)).astype(int)
         return not self.w.static[ys, xs].any()        # walls and furniture block the view
+
+    def _facing(self, t, pos):
+        """The heading that points most directly at clutter spot t from pos."""
+        cy, cx = (t[0] + t[1]) // 2, (t[2] + t[3]) // 2
+        return max(range(4), key=lambda h: FWD[h][0] * (cy - pos[0]) + FWD[h][1] * (cx - pos[1]))
 
     # ---- low-level execution ------------------------------------------------
     @property
@@ -330,8 +340,8 @@ class Run:
             y0, x0 = max(0, cy - R), max(0, cx - R)
             ys, xs = np.nonzero(self.sp.nav[y0:cy + R + 1, x0:cx + R + 1])
             order = np.argsort(np.abs(ys + y0 - self.pos[0]) + np.abs(xs + x0 - self.pos[1]))
-            spot = next(((int(ys[k] + y0), int(xs[k] + x0)) for k in order[::7][:60]
-                         if self._sees(t, (int(ys[k] + y0), int(xs[k] + x0)))), None)
+            cands = ((int(ys[k] + y0), int(xs[k] + x0)) for k in order[::7][:60])
+            spot = next((s for s in cands if self._sees(t, s, self._facing(t, s))), None)
             if spot is None:
                 continue
             d = geo_dist(self.sp.nav, self.pos, spot)
@@ -340,7 +350,8 @@ class Run:
             home = (abs(spot[0] - self.w.dock[0]) + abs(spot[1] - self.w.dock[1])) * CELL_M / p.v_mps
             if p.battery_aware and self.time_s + d * CELL_M / p.v_mps + home > 0.95 * p.runtime_s:
                 continue
-            self._goto(*spot, self.h)                     # _goto observes on arrival
+            look = self._facing(t, spot) if p.fov_deg < 360 else self.h
+            self._goto(*spot, look)                       # _goto observes on arrival
             looked += 1
         return looked
 

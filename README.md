@@ -1,16 +1,41 @@
 # Gap revisit: making a floor robot go back for what it knows it missed
 
-A planner, and a simulator to test it, built around one published complaint
-about the Matic robot: the app shows which floor was missed, and the robot does
-not go back.
+Reviewers of the Matic robot report that the app shows which floor was
+missed, but the robot does not go back for it. This project is a planner that
+does go back, and a simulator of a Matic-sized robot to measure what that
+costs.
 
-In simulation, working only from its own imperfect maps and inside one battery
-charge, a targeted revisit pass cleans as much floor as running the whole clean
-a second time (98.7% both) and more of the edges (95.6% vs 94.5%), for about a
-quarter of the extra time (+26% vs +96%). A full redo needs a recharge in 95%
-of homes; the revisit does in 1%.
+![A simulated clean, then the revisit pass](figures/revisit.gif)
+
+*One simulated home. Light blue is floor cleaned, orange is floor missed, blue
+lines are revisit strokes. For clarity the revisit runs once at the end here;
+the default also revisits each room before leaving it.*
+
+In 100 simulated homes, planning only from the robot's own imperfect maps:
+
+- The revisit pass cleans as much floor as running the whole clean twice
+  (98.7% both) and more of the edges and corners (95.6% vs 94.5%).
+- It adds 26% to the clean, against 96% for a full redo, and fits in one
+  battery charge in 99% of homes. A full redo needs a recharge in 95%.
+- At Matic's stated 1.5 cm map precision, the Rust planner builds its map
+  and plans a whole home in about 20 ms on one laptop core. Rust, C++ and
+  Python return identical plans.
 
 ![Trade-off](figures/tradeoff.png)
+
+## How it maps to the robot
+
+| Robot factor | How the simulator uses it | Source |
+|---|---|---|
+| Body 27.9 × 23.9 cm, cleaning head 10.4 cm in front | Footprint and where the robot can drive; only the head cleans | Product page |
+| Turning in place | Allowed only where the 25.5 cm swept disc is clear; elsewhere it drives in and backs out | Derived from the dimensions |
+| Camera-based mapping | The map updates only for floor in line of sight, within a range and a field of view | Range and field of view assumed, both swept |
+| Map precision ~1.5 cm | Simulated at 3 cm; planner speed also measured at 1.5 cm | TechCrunch, 2023 |
+| Position tracking | 20% of strokes logged 3 cm off, so the planner works from what it believes | Assumed, swept |
+| Battery, 2.5 h vacuuming | Hard budget with a 5% reserve; gaps that would break it are declined | Product page |
+| Edges first, then open floor | Same cleaning order in the simulated main pass | Release notes, Stable 175 |
+| Speed | Calibrated so the baseline matches the measured 0.52 m²/min | Vacuum Wars |
+| Mopping, rugs, under-furniture height, debris | Not modelled | |
 
 The planner is a standalone function, in Rust, C++, and Python. It takes the
 two grids a mapping robot already has and returns strokes:
@@ -71,7 +96,8 @@ told it the moment clutter was picked up. A real robot has neither. This
 version plans only from:
 
 - Its own map. When someone picks up a sock, the map keeps the sock until
-  the spot is within 3 m with a clear line of sight.
+  the spot is within 3 m with a clear line of sight. The cameras see all
+  round by default; forward-facing views of 180° and 90° are tested below.
 - Its own record of where it cleaned. Each stroke is logged where the robot
   thinks it was, which is off by 3 cm in either axis 20% of the time. Some real
   gaps are therefore invisible to it, and some gaps it chases are not there.
@@ -268,8 +294,10 @@ room rather than once at the end saved about 2 points. Those results are in
 40 homes per row, τ = 0.05. Edge-zone coverage after revisit stays between 92%
 and 98% across every setting. The two that hurt most are doubling the miss
 rates (92.4%) and a slow 45°/s turn rate (94.5%), where each short revisit
-stroke costs more and the battery runs out sooner. Sensing range barely
-matters once the clutter re-check is on.
+stroke costs more and the battery runs out sooner. Sensing range and camera
+field of view barely matter once the clutter re-check is on: with only 90° of
+forward view, edge-zone coverage is unchanged at 96.6%, because the re-check
+drives to each old clutter spot and turns to face it.
 
 ## Limits
 
@@ -279,8 +307,8 @@ matters once the clutter re-check is on.
 - The miss, position-error and sensing models are assumed, not fitted to
   robot logs. The sensitivity study covers a wide range, but the real
   distribution of gaps could look different, and that changes the cost.
-- Grid world, four headings. The model has no arcs, wheel slip, carpet, or
-  mopping. Transit cost is a shortest-path length. The grid is 3 cm; Matic's
+- Grid world, four headings. The model has no arcs, wheel slip, carpet,
+  rugs, mopping, or furniture the robot can drive under. Transit cost is a shortest-path length. The grid is 3 cm; Matic's
   stated map precision is about 1.5 cm, which would be four times the cells.
 - Latency was measured on a laptop core, not on the robot's processor.
 - The 1.5 cm timings are for speed only. The benchmark and all coverage
@@ -310,6 +338,7 @@ python run_benchmark.py       # 100 homes, about 12 minutes on 2 cores
 python analyze.py             # tables and figures
 python bench_latency.py       # planner timing, Python, C++ and Rust
 python make_report.py --seed 0   # missed-area report for one home
+python make_animation.py      # the animation at the top
 
 cmake -S cpp -B cpp/build && cmake --build cpp/build   # or let the tests build it
 ```
@@ -332,6 +361,7 @@ run_benchmark.py  main benchmark and sensitivity study
 analyze.py        summary table and figures
 bench_latency.py  planner timing, Python, C++ and Rust
 make_report.py    example report
+make_animation.py the animation at the top
 tests/            invariants, C++/Python and Rust/Python parity, Rust/C++ parity at 1.5 cm
 results/v1/       results of the first, idealised version
 ```
