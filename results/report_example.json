@@ -1,0 +1,431 @@
+{
+  "summary": {
+    "cleanable_m2": 54.81,
+    "cleaned_pct": 99.1,
+    "patches": 24,
+    "area_cm2_by_reason": {
+      "blocked_by_object": 3249,
+      "too_narrow": 5121,
+      "no_access": 5643,
+      "queued": 351,
+      "not_worth_time": 2304
+    },
+    "run_minutes": 132
+  },
+  "reasons": [
+    "blocked_by_object",
+    "too_narrow",
+    "no_access",
+    "queued",
+    "not_worth_time"
+  ],
+  "patches": [
+    {
+      "reason": "no_access",
+      "area_cm2": 5643,
+      "centre_m": [
+        9.07,
+        0.51
+      ],
+      "bbox_m": [
+        8.7,
+        0.12,
+        9.42,
+        1.05
+      ],
+      "hint": "Furniture leaves the robot no way in to this spot.",
+      "width_cm": 69,
+      "id": 1
+    },
+    {
+      "reason": "blocked_by_object",
+      "area_cm2": 3249,
+      "centre_m": [
+        0.75,
+        6.03
+      ],
+      "bbox_m": [
+        0.48,
+        5.76,
+        1.05,
+        6.33
+      ],
+      "hint": "Pick up the object at (0.8 m, 6.0 m) and this floor can be cleaned.",
+      "id": 2
+    },
+    {
+      "reason": "too_narrow",
+      "area_cm2": 1350,
+      "centre_m": [
+        1.67,
+        0.18
+      ],
+      "bbox_m": [
+        1.23,
+        0.12,
+        2.13,
+        0.27
+      ],
+      "hint": "About 15 cm wide; the robot needs 24 cm. Moving the furniture 11 cm would open it.",
+      "width_cm": 15,
+      "id": 3
+    },
+    {
+      "reason": "too_narrow",
+      "area_cm2": 1350,
+      "centre_m": [
+        0.18,
+        1.54
+      ],
+      "bbox_m": [
+        0.12,
+        1.11,
+        0.27,
+        2.01
+      ],
+      "hint": "About 15 cm wide; the robot needs 24 cm. Moving the furniture 11 cm would open it.",
+      "width_cm": 15,
+      "id": 4
+    },
+    {
+      "reason": "too_narrow",
+      "area_cm2": 1350,
+      "centre_m": [
+        5.89,
+        3.78
+      ],
+      "bbox_m": [
+        5.46,
+        3.72,
+        6.36,
+        3.87
+      ],
+      "hint": "About 15 cm wide; the robot needs 24 cm. Moving the furniture 11 cm would open it.",
+      "width_cm": 15,
+      "id": 5
+    },
+    {
+      "reason": "too_narrow",
+      "area_cm2": 540,
+      "centre_m": [
+        7.05,
+        0.4
+      ],
+      "bbox_m": [
+        7.02,
+        0.12,
+        7.11,
+        0.72
+      ],
+      "hint": "About 9 cm wide; the robot needs 24 cm. Moving the furniture 17 cm would open it.",
+      "width_cm": 9,
+      "id": 6
+    },
+    {
+      "reason": "queued",
+      "area_cm2": 351,
+      "centre_m": [
+        2.97,
+        0.72
+      ],
+      "bbox_m": [
+        2.4,
+        0.72,
+        3.57,
+        0.75
+      ],
+      "hint": "Will be done first on the next clean.",
+      "minutes_to_recover": 0.14,
+      "id": 7
+    },
+    {
+      "reason": "too_narrow",
+      "area_cm2": 306,
+      "centre_m": [
+        4.08,
+        2.76
+      ],
+      "bbox_m": [
+        3.99,
+        2.7,
+        4.2,
+        2.85
+      ],
+      "hint": "About 18 cm wide; the robot needs 24 cm. Moving the furniture 8 cm would open it.",
+      "width_cm": 18,
+      "id": 8
+    },
+    {
+      "reason": "not_worth_time",
+      "area_cm2": 243,
+      "centre_m": [
+        6.21,
+        0.78
+      ],
+      "bbox_m": [
+        5.82,
+        0.78,
+        6.63,
+        0.81
+      ],
+      "hint": "Small patch. It will be picked up on the next clean.",
+      "minutes_to_recover": 0.31,
+      "id": 9
+    },
+    {
+      "reason": "not_worth_time",
+      "area_cm2": 243,
+      "centre_m": [
+        6.21,
+        1.14
+      ],
+      "bbox_m": [
+        5.82,
+        1.14,
+        6.63,
+        1.17
+      ],
+      "hint": "Small patch. It will be picked up on the next clean.",
+      "minutes_to_recover": 0.32,
+      "id": 10
+    },
+    {
+      "reason": "too_narrow",
+      "area_cm2": 225,
+      "centre_m": [
+        4.03,
+        4.68
+      ],
+      "bbox_m": [
+        3.99,
+        4.56,
+        4.14,
+        4.83
+      ],
+      "hint": "About 9 cm wide; the robot needs 24 cm. Moving the furniture 17 cm would open it.",
+      "width_cm": 9,
+      "id": 11
+    },
+    {
+      "reason": "not_worth_time",
+      "area_cm2": 171,
+      "centre_m": [
+        4.32,
+        4.58
+      ],
+      "bbox_m": [
+        4.17,
+        4.56,
+        4.56,
+        4.68
+      ],
+      "hint": "Small patch. It will be picked up on the next clean.",
+      "minutes_to_recover": 0.96,
+      "id": 12
+    },
+    {
+      "reason": "not_worth_time",
+      "area_cm2": 162,
+      "centre_m": [
+        0.67,
+        0.72
+      ],
+      "bbox_m": [
+        0.42,
+        0.72,
+        0.96,
+        0.75
+      ],
+      "hint": "Small patch. It will be picked up on the next clean.",
+      "minutes_to_recover": 0.24,
+      "id": 13
+    },
+    {
+      "reason": "not_worth_time",
+      "area_cm2": 162,
+      "centre_m": [
+        0.12,
+        0.85
+      ],
+      "bbox_m": [
+        0.12,
+        0.6,
+        0.18,
+        1.11
+      ],
+      "hint": "Small patch. It will be picked up on the next clean.",
+      "minutes_to_recover": 0.3,
+      "id": 14
+    },
+    {
+      "reason": "not_worth_time",
+      "area_cm2": 162,
+      "centre_m": [
+        7.54,
+        1.32
+      ],
+      "bbox_m": [
+        7.29,
+        1.32,
+        7.83,
+        1.35
+      ],
+      "hint": "Small patch. It will be picked up on the next clean.",
+      "minutes_to_recover": 0.42,
+      "id": 15
+    },
+    {
+      "reason": "not_worth_time",
+      "area_cm2": 162,
+      "centre_m": [
+        7.54,
+        1.77
+      ],
+      "bbox_m": [
+        7.29,
+        1.77,
+        7.83,
+        1.8
+      ],
+      "hint": "Small patch. It will be picked up on the next clean.",
+      "minutes_to_recover": 0.39,
+      "id": 16
+    },
+    {
+      "reason": "not_worth_time",
+      "area_cm2": 153,
+      "centre_m": [
+        8.94,
+        6.15
+      ],
+      "bbox_m": [
+        8.94,
+        5.91,
+        8.97,
+        6.42
+      ],
+      "hint": "Small patch. It will be picked up on the next clean.",
+      "minutes_to_recover": 0.72,
+      "id": 17
+    },
+    {
+      "reason": "not_worth_time",
+      "area_cm2": 144,
+      "centre_m": [
+        3.58,
+        2.11
+      ],
+      "bbox_m": [
+        3.57,
+        2.01,
+        3.63,
+        2.25
+      ],
+      "hint": "Small patch. It will be picked up on the next clean.",
+      "minutes_to_recover": 0.15,
+      "id": 18
+    },
+    {
+      "reason": "not_worth_time",
+      "area_cm2": 126,
+      "centre_m": [
+        5.57,
+        1.7
+      ],
+      "bbox_m": [
+        5.46,
+        1.59,
+        5.64,
+        1.77
+      ],
+      "hint": "Small patch. It will be picked up on the next clean.",
+      "minutes_to_recover": 0.34,
+      "id": 19
+    },
+    {
+      "reason": "not_worth_time",
+      "area_cm2": 117,
+      "centre_m": [
+        4.68,
+        3.03
+      ],
+      "bbox_m": [
+        4.5,
+        3.03,
+        4.89,
+        3.06
+      ],
+      "hint": "Small patch. It will be picked up on the next clean.",
+      "minutes_to_recover": 0.31,
+      "id": 20
+    },
+    {
+      "reason": "not_worth_time",
+      "area_cm2": 117,
+      "centre_m": [
+        8.28,
+        1.41
+      ],
+      "bbox_m": [
+        8.1,
+        1.41,
+        8.49,
+        1.44
+      ],
+      "hint": "Small patch. It will be picked up on the next clean.",
+      "minutes_to_recover": 0.49,
+      "id": 21
+    },
+    {
+      "reason": "not_worth_time",
+      "area_cm2": 117,
+      "centre_m": [
+        8.28,
+        1.83
+      ],
+      "bbox_m": [
+        8.1,
+        1.83,
+        8.49,
+        1.86
+      ],
+      "hint": "Small patch. It will be picked up on the next clean.",
+      "minutes_to_recover": 0.45,
+      "id": 22
+    },
+    {
+      "reason": "not_worth_time",
+      "area_cm2": 117,
+      "centre_m": [
+        8.09,
+        6.08
+      ],
+      "bbox_m": [
+        7.92,
+        6.03,
+        8.25,
+        6.12
+      ],
+      "hint": "Small patch. It will be picked up on the next clean.",
+      "minutes_to_recover": 0.69,
+      "id": 23
+    },
+    {
+      "reason": "not_worth_time",
+      "area_cm2": 108,
+      "centre_m": [
+        3.58,
+        3.34
+      ],
+      "bbox_m": [
+        3.57,
+        3.27,
+        3.63,
+        3.45
+      ],
+      "hint": "Small patch. It will be picked up on the next clean.",
+      "minutes_to_recover": 0.21,
+      "id": 24
+    }
+  ]
+}
